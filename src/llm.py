@@ -1,5 +1,6 @@
 """The model (llm_sdk wrapper) and its vocabulary (id <-> text)."""
 
+import json
 from collections.abc import Callable
 from typing import Any
 
@@ -34,7 +35,21 @@ class Vocabulary(BaseModel):
     @classmethod
     def from_file(cls, path: str, size: int) -> "Vocabulary":
         """Build the vocabulary from vocab.json (size = n logits)."""
-        raise NotImplementedError
+        dec = byte_decoder()
+        with open(path, "r", encoding="utf-8") as file:
+            vocab = json.load(file)
+        id_to_bytes = [b""] * size
+        for token, token_id in vocab.items():
+            id_to_bytes[token_id] = bytes(dec[c] for c in token)
+        bytes_to_ids: dict[bytes, list[int]] = {}
+        for i, b in enumerate(id_to_bytes):
+            bytes_to_ids.setdefault(b, []).append(i)
+        max_token_len = max(len(b) for b in id_to_bytes)
+        return cls(
+            id_to_bytes=id_to_bytes,
+            bytes_to_ids=bytes_to_ids,
+            max_token_len=max_token_len,
+        )
 
     def tokens_prefixing(self, target: bytes) -> list[int]:
         """Ids of tokens that are a prefix of target."""
