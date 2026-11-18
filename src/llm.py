@@ -53,7 +53,10 @@ class Vocabulary(BaseModel):
 
     def tokens_prefixing(self, target: bytes) -> list[int]:
         """Ids of tokens that are a prefix of target."""
-        raise NotImplementedError
+        result: list[int] = []
+        for end in range(1, min(len(target), self.max_token_len) + 1):
+            result.extend(self.bytes_to_ids.get(target[:end], []))
+        return result
 
     def mask_where(
         self, predicate: Callable[[bytes], bool]
