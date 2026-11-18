@@ -10,7 +10,18 @@ from pydantic import BaseModel, ConfigDict
 
 def byte_decoder() -> dict[str, int]:
     """Map vocab characters back to bytes ('Ġ' -> 32, 'Ċ' -> 10)."""
-    raise NotImplementedError
+    pretty = (list(range(ord("!"), ord("~") + 1))
+              + list(range(ord("¡"), ord("¬") + 1))
+              + list(range(ord("®"), ord("ÿ") + 1)))
+    result: dict[str, int] = {}
+    n = 0
+    for b in range(256):
+        if b in pretty:
+            result[chr(b)] = b
+        else:
+            result[chr(256 + n)] = b
+            n += 1
+    return result
 
 
 class Vocabulary(BaseModel):
