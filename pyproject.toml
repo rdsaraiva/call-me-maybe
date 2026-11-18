@@ -1,0 +1,27 @@
+[project]
+name = "call-me-maybe"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "llm-sdk",
+    "numpy>=2.5.5",
+    "pydantic>=2.14.3",
+]
+
+[tool.uv.workspace]
+members = [
+    "llm_sdk",
+]
+
+[tool.uv.sources]
+llm-sdk = { workspace = true }
+
+[dependency-groups]
+dev = [
+    "flake8>=7.5.0",
+    "mypy>=2.4.1",
+    "pytest>=9.2.0",
+]
+
+[tool.mypy]
+exclude = ["^llm_sdk/", "^instructions/", "^scratch/", "^\\.venv/"]

@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.pytest_cache/
+
+# Output gerado em execução (não vai para o repo)
+data/output/
+
+# Material local (enunciado, grelha, moulinette, experiências)
+instructions/
+scratch/
+
+# macOS
+.DS_Store
