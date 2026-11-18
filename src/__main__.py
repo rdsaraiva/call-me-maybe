@@ -18,14 +18,7 @@ DEFAULT_OUTPUT = Path("data/output/function_calls.json")
 
 
 def parse_args(argv: list[str] | None = None) -> Args:
-    """Parse --functions_definition, --input and --output.
-
-    Args:
-        argv: Arguments to parse; None means sys.argv[1:].
-
-    Returns:
-        The parsed arguments, with defaults for missing options.
-    """
+    """Read --functions_definition, --input and --output."""
     parser = argparse.ArgumentParser(
         prog="python -m src",
         description="Translate natural-language prompts into function calls.",
@@ -44,14 +37,7 @@ def parse_args(argv: list[str] | None = None) -> Args:
 
 
 def fake_value(spec: ParamSpec) -> str | float | int | bool:
-    """Placeholder value for a parameter (until the decoder exists).
-
-    Args:
-        spec: Type of the parameter.
-
-    Returns:
-        A dummy value of the right type.
-    """
+    """Dummy value of the right type (temporary)."""
     if spec.enum:
         return spec.enum[0]
     defaults: dict[str, str | float | int | bool] = {
@@ -64,16 +50,7 @@ def fake_value(spec: ParamSpec) -> str | float | int | bool:
 
 
 def run(args: Args) -> None:
-    """Load the inputs, process every prompt and write the output.
-
-    TEMPORARY: always picks the first function with dummy values.
-
-    Args:
-        args: Parsed command-line arguments.
-
-    Raises:
-        InputFileError: Propagated from src.files.
-    """
+    """Load inputs, process every prompt, write the output."""
     functions = load_functions(args.functions_definition)
     prompts = load_prompts(args.input)
     calls: list[FunctionCall] = []
@@ -94,11 +71,7 @@ def run(args: Args) -> None:
 
 
 def main() -> int:
-    """Run the program and turn every error into a clear message.
-
-    Returns:
-        0 on success, 1 on error, 130 on Ctrl+C.
-    """
+    """Run the program; errors become messages. Returns exit code."""
     try:
         run(parse_args())
     except InputFileError as e:

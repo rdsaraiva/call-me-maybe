@@ -10,22 +10,11 @@ from src.models import FunctionCall, FunctionDef, PromptItem
 
 
 class InputFileError(Exception):
-    """Input/output problem with a message ready to show to the user."""
+    """File problem with a message ready for the user."""
 
 
 def read_json(path: Path) -> Any:
-    """Open a file and parse its JSON content.
-
-    Args:
-        path: File to read (UTF-8).
-
-    Returns:
-        The parsed JSON value.
-
-    Raises:
-        InputFileError: File missing, is a directory, no permission,
-            invalid JSON (include line/column) or not valid UTF-8.
-    """
+    """Read a JSON file; any failure becomes InputFileError."""
     try:
         with open(path, "r", encoding="utf-8") as file:
             return json.load(file)
@@ -47,18 +36,7 @@ def read_json(path: Path) -> Any:
 
 
 def load_functions(path: Path) -> list[FunctionDef]:
-    """Load and validate the function definitions file.
-
-    Args:
-        path: Path to functions_definition.json.
-
-    Returns:
-        The validated function definitions (at least one).
-
-    Raises:
-        InputFileError: Not a list, empty list, or an entry fails
-            validation (say which index).
-    """
+    """Load the function definitions (non-empty list)."""
     data = read_json(path)
     if not isinstance(data, list):
         raise InputFileError(f"{path}: expected a list of functions")
@@ -76,41 +54,23 @@ def load_functions(path: Path) -> list[FunctionDef]:
 
 
 def load_prompts(path: Path) -> list[PromptItem]:
-    """Load and validate the prompts file.
-
-    Args:
-        path: Path to function_calling_tests.json.
-
-    Returns:
-        The validated prompts (may be empty).
-
-    Raises:
-        InputFileError: Not a list, or an entry fails validation.
-    """
+    """Load the prompts (an empty list is allowed)."""
     data = read_json(path)
     if not isinstance(data, list):
-        raise InputFileError(f"{path}: expected a list of prompt")
-    prompt = []
+        raise InputFileError(f"{path}: expected a list of prompts")
+    prompts = []
     for index, item in enumerate(data):
         try:
-            prompt.append(PromptItem.model_validate(item))
+            prompts.append(PromptItem.model_validate(item))
         except ValidationError as e:
             raise InputFileError(
                 f"Invalid prompt #{index} in {path}: {e}"
             ) from e
-    return prompt
+    return prompts
 
 
 def write_results(path: Path, calls: list[FunctionCall]) -> None:
-    """Write the results as a JSON array, creating parent folders.
-
-    Args:
-        path: Output file path.
-        calls: Results to write, in input order.
-
-    Raises:
-        InputFileError: The file cannot be written.
-    """
+    """Write the results as JSON, creating folders if needed."""
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         with open(path, "w", encoding="utf-8") as file:
