@@ -62,7 +62,11 @@ class Vocabulary(BaseModel):
         self, predicate: Callable[[bytes], bool]
     ) -> NDArray[np.bool_]:
         """Boolean mask: True for each token where predicate holds."""
-        raise NotImplementedError
+        arr = np.zeros(len(self.id_to_bytes), dtype=bool)
+        for pos, token_bytes in enumerate(self.id_to_bytes):
+            if predicate(token_bytes):
+                arr[pos] = True
+        return arr
 
 
 class LLM(BaseModel):
