@@ -25,3 +25,8 @@ dev = [
 
 [tool.mypy]
 exclude = ["^llm_sdk/", "^instructions/", "^scratch/", "^\\.venv/"]
+
+[[tool.mypy.overrides]]
+module = ["llm_sdk", "llm_sdk.*"]
+follow_imports = "skip"
+ignore_missing_imports = true

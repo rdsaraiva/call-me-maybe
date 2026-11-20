@@ -5,6 +5,7 @@ from collections.abc import Callable
 from typing import Any
 
 import numpy as np
+from llm_sdk import Small_LLM_Model
 from numpy.typing import NDArray
 from pydantic import BaseModel, ConfigDict
 
@@ -80,12 +81,20 @@ class LLM(BaseModel):
     @classmethod
     def load(cls, model_name: str = "Qwen/Qwen3-0.6B") -> "LLM":
         """Load the model and its vocabulary."""
-        raise NotImplementedError
+        model = Small_LLM_Model(model_name)
+        path = model.get_path_to_vocab_file()
+        size = len(model.get_logits_from_input_ids([0]))
+        vocab = Vocabulary.from_file(path, size)
+        return cls(model=model, vocab=vocab)
 
     def encode(self, text: str) -> list[int]:
         """Text -> flat list of token ids."""
-        raise NotImplementedError
+        ids = self.model.encode(text)
+        res: list[int] = ids.tolist()[0]
+        return res
 
     def next_logits(self, ids: list[int]) -> NDArray[np.float32]:
         """Score of every possible next token."""
-        raise NotImplementedError
+        res = self.model.get_logits_from_input_ids(ids)
+        arr = np.array(res, dtype=np.float32)
+        return arr
