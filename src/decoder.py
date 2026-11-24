@@ -45,7 +45,9 @@ class Decoder(BaseModel):
 
     def pick(self, ids: list[int], allowed: NDArray[np.bool_]) -> int:
         """One model call: best allowed token (greedy)."""
-        raise NotImplementedError
+        scores = self.llm.next_logits(ids)
+        masked = np.where(allowed, scores, -np.inf)
+        return int(np.argmax(masked))
 
     def force(self, ids: list[int], text: str) -> None:
         """Append text to ids without calling the model."""
