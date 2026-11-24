@@ -51,7 +51,8 @@ class Decoder(BaseModel):
 
     def force(self, ids: list[int], text: str) -> None:
         """Append text to ids without calling the model."""
-        raise NotImplementedError
+        converted = self.llm.encode(text)
+        ids.extend(converted)
 
     def choose_literal(self, ids: list[int], options: list[str]) -> str:
         """Let the model pick one of the options."""
