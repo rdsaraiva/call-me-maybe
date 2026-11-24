@@ -27,7 +27,21 @@ class Decoder(BaseModel):
     @classmethod
     def build(cls, llm: LLM) -> "Decoder":
         """Precompute the masks once."""
-        raise NotImplementedError
+        quote_mask = llm.vocab.mask_where(lambda b: b == b'"')
+        end_mask = llm.vocab.mask_where(lambda b: b in (b",", b"}"))
+        string_mask = llm.vocab.mask_where(
+            lambda b: bool(b) and b'"' not in b and b"\n" not in b
+        )
+        number_mask = llm.vocab.mask_where(
+            lambda b: (bool(b) and all(c in b"0123456789.-" for c in b))
+        )
+        return cls(
+            llm=llm,
+            quote_mask=quote_mask,
+            end_mask=end_mask,
+            string_mask=string_mask,
+            number_mask=number_mask
+        )
 
     def pick(self, ids: list[int], allowed: NDArray[np.bool_]) -> int:
         """One model call: best allowed token (greedy)."""
