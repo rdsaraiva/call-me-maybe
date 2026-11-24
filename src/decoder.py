@@ -56,7 +56,30 @@ class Decoder(BaseModel):
 
     def choose_literal(self, ids: list[int], options: list[str]) -> str:
         """Let the model pick one of the options."""
-        raise NotImplementedError
+        targets = [op.encode() + b'"' for op in options]
+        t = b""
+        while True:
+            candidates = [a for a in targets if a.startswith(t)]
+            if len(candidates) == 1:
+                target = candidates[0]
+                missing = target[len(t):-1].decode()
+                if missing:
+                    self.force(ids, missing)
+                return target[:-1].decode()
+            mask = np.zeros(len(self.llm.vocab.id_to_bytes), dtype=bool)
+            for cand in candidates:
+                rest = cand[len(t):]
+                for tid in self.llm.vocab.tokens_prefixing(rest):
+                    tb = self.llm.vocab.id_to_bytes[tid]
+                    if tb == b'"' or b'"' not in tb:
+                        mask[tid] = True
+            tok = self.pick(ids, mask)
+            tb = self.llm.vocab.id_to_bytes[tok]
+            if tb == b'"':
+                return t.decode()
+            else:
+                ids.append(tok)
+                t += tb
 
     def gen_number(self, ids: list[int], integer: bool) -> float | int:
         """Generate a number (float unless integer=True)."""
