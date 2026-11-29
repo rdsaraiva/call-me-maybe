@@ -3,6 +3,8 @@
 Generators never append the closing token; the caller forces it.
 """
 
+import re
+
 import numpy as np
 from numpy.typing import NDArray
 from pydantic import BaseModel, ConfigDict
@@ -83,11 +85,32 @@ class Decoder(BaseModel):
 
     def gen_number(self, ids: list[int], integer: bool) -> float | int:
         """Generate a number (float unless integer=True)."""
-        raise NotImplementedError
+        t = b""
+        complete = rb"-?\d+(\.\d+)?"
+        prefix = rb"-?\d*(\.\d*)?"
+        for _ in range(20):
+            mask = np.zeros(len(self.llm.vocab.id_to_bytes), dtype=bool)
+            for tid in np.nonzero(self.number_mask)[0]:
+                tb = self.llm.vocab.id_to_bytes[tid]
+                if re.fullmatch(prefix, t + tb):
+                    mask[tid] = True
+            if re.fullmatch(complete, t):
+                mask = mask | self.end_mask
+            tok = self.pick(ids, mask)
+            tb = self.llm.vocab.id_to_bytes[tok]
+            if self.end_mask[tok]:
+                break
+            else:
+                ids.append(tok)
+                t += tb
+        if integer:
+            return int(t)
+        else:
+            return float(t)
 
     def gen_string(self, ids: list[int], max_tokens: int = 64) -> str:
         """Generate the content of a JSON string."""
-        raise NotImplementedError
+        
 
     def gen_value(self, ids: list[int], spec: ParamSpec) -> Value:
         """Generate one argument according to its type."""
