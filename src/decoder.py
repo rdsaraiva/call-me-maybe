@@ -130,6 +130,8 @@ class Decoder(BaseModel):
                 ids.append(tok)
                 t += tb
         text = t.decode(errors="ignore")
+        if text.startswith(" "):
+            text = text[1:]
         try:
             unescaped: str = json.loads('"' + text + '"')
             return unescaped

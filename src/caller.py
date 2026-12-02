@@ -10,6 +10,8 @@ INSTRUCTIONS = (
     "Extract all parameter values from the request.\n"
     "Copy the values from the request.\n"
     "Do not change the case of names.\n"
+    "Write a regex pattern with regex syntax, not a word.\n"
+    "Write a symbol, not the name of the symbol.\n"
 )
 
 
