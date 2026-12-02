@@ -2,13 +2,39 @@
 
 from pydantic import BaseModel
 
-from src.decoder import Decoder
+from src.decoder import Decoder, Value
 from src.models import FunctionCall, FunctionDef, PromptItem
+
+INSTRUCTIONS = (
+    "Select one function from the list to solve the user request.\n"
+    "Extract all parameter values from the request.\n"
+    "Copy the values from the request.\n"
+    "Do not change the case of names.\n"
+)
+
+
+def describe(fn: FunctionDef) -> str:
+    """Format one FunctionDef as a single line."""
+    params = ", ".join(
+        f"{name}: {spec.type}" for name, spec in fn.parameters.items()
+    )
+    return f"- {fn.name}({params}): {fn.description}"
 
 
 def build_prompt(functions: list[FunctionDef], request: str) -> str:
     """Text given to the model: functions + request."""
-    raise NotImplementedError
+    formatted_functions = "\n".join(describe(fn) for fn in functions)
+    return (
+        f"<|im_start|>system\n"
+        f"{INSTRUCTIONS}\n"
+        f"Functions:\n"
+        f"{formatted_functions}<|im_end|>\n"
+        f"<|im_start|>user\n"
+        f"{request}<|im_end|>\n"
+        f"<|im_start|>assistant\n"
+        f"<think>\n\n"
+        f"</think>\n\n"
+    )
 
 
 class FunctionCaller(BaseModel):
@@ -19,4 +45,19 @@ class FunctionCaller(BaseModel):
 
     def call(self, item: PromptItem) -> FunctionCall:
         """Process one request into one FunctionCall."""
-        raise NotImplementedError
+        prompt = build_prompt(self.functions, item.prompt)
+        d = self.decoder
+        ids = d.llm.encode(prompt)
+        name_fn = [func.name for func in self.functions]
+        d.force(ids, '{"name": "')
+        name = d.choose_literal(ids, name_fn)
+        fn = next(p for p in self.functions if p.name == name)
+        d.force(ids, '", "parameters": {')
+        params: dict[str, Value] = {}
+        for i, (pname, spec) in enumerate(fn.parameters.items()):
+            if i != 0:
+                d.force(ids, ", ")
+            d.force(ids, f'"{pname}":')
+            params[pname] = d.gen_value(ids, spec)
+        d.force(ids, "}}")
+        return FunctionCall(prompt=item.prompt, name=name, parameters=params)
