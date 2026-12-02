@@ -4,13 +4,16 @@ import argparse
 import sys
 from pathlib import Path
 
+from src.llm import LLM
+from src.caller import FunctionCaller
+from src.decoder import Decoder
 from src.files import (
     InputFileError,
     load_functions,
     load_prompts,
     write_results,
 )
-from src.models import Args, FunctionCall, ParamSpec
+from src.models import Args, FunctionCall
 
 DEFAULT_FUNCTIONS = Path("data/input/functions_definition.json")
 DEFAULT_INPUT = Path("data/input/function_calling_tests.json")
@@ -36,36 +39,16 @@ def parse_args(argv: list[str] | None = None) -> Args:
     )
 
 
-def fake_value(spec: ParamSpec) -> str | float | int | bool:
-    """Dummy value of the right type (temporary)."""
-    if spec.enum:
-        return spec.enum[0]
-    defaults: dict[str, str | float | int | bool] = {
-        "string": "",
-        "number": 0.0,
-        "integer": 0,
-        "boolean": False,
-    }
-    return defaults[spec.type]
-
-
 def run(args: Args) -> None:
     """Load inputs, process every prompt, write the output."""
     functions = load_functions(args.functions_definition)
     prompts = load_prompts(args.input)
+    qwen = LLM.load()
+    bl = Decoder.build(qwen)
+    fc = FunctionCaller(decoder=bl, functions=functions)
     calls: list[FunctionCall] = []
     for item in prompts:
-        fn = functions[0]
-        calls.append(
-            FunctionCall(
-                prompt=item.prompt,
-                name=fn.name,
-                parameters={
-                    name: fake_value(spec)
-                    for name, spec in fn.parameters.items()
-                },
-            )
-        )
+        calls.append(fc.call(item))
     write_results(args.output, calls)
     print(f"Output written to {args.output}")
 
