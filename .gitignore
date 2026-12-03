@@ -2,13 +2,16 @@
 __pycache__/
 *.py[cod]
 .venv/
+
+# Tool caches
 .mypy_cache/
 .pytest_cache/
+.ruff_cache/
 
-# Output gerado em execução (não vai para o repo)
+# Generated output (created at run time)
 data/output/
 
-# Material local (enunciado, grelha, moulinette, experiências)
+# Local files (subject, notes, experiments)
 instructions/
 scratch/
 
