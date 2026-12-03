@@ -14,7 +14,17 @@ class InputFileError(Exception):
 
 
 def read_json(path: Path) -> Any:
-    """Read a JSON file; any failure becomes InputFileError."""
+    """Read a JSON file.
+
+    Args:
+        path: File to read.
+
+    Returns:
+        The parsed JSON data.
+
+    Raises:
+        InputFileError: The file cannot be read or is invalid.
+    """
     try:
         with open(path, "r", encoding="utf-8") as file:
             return json.load(file)
@@ -36,7 +46,17 @@ def read_json(path: Path) -> Any:
 
 
 def load_functions(path: Path) -> list[FunctionDef]:
-    """Load the function definitions (non-empty list)."""
+    """Load and validate the function definitions.
+
+    Args:
+        path: functions_definition.json file.
+
+    Returns:
+        A non-empty list of functions.
+
+    Raises:
+        InputFileError: The file cannot be read or is invalid.
+    """
     data = read_json(path)
     if not isinstance(data, list):
         raise InputFileError(f"{path}: expected a list of functions")
@@ -54,7 +74,17 @@ def load_functions(path: Path) -> list[FunctionDef]:
 
 
 def load_prompts(path: Path) -> list[PromptItem]:
-    """Load the prompts (an empty list is allowed)."""
+    """Load and validate the prompts.
+
+    Args:
+        path: function_calling_tests.json file.
+
+    Returns:
+        The list of prompts (can be empty).
+
+    Raises:
+        InputFileError: The file cannot be read or is invalid.
+    """
     data = read_json(path)
     if not isinstance(data, list):
         raise InputFileError(f"{path}: expected a list of prompts")
@@ -70,7 +100,15 @@ def load_prompts(path: Path) -> list[PromptItem]:
 
 
 def write_results(path: Path, calls: list[FunctionCall]) -> None:
-    """Write the results as JSON, creating folders if needed."""
+    """Write the results as JSON. Create the folders if necessary.
+
+    Args:
+        path: Output file.
+        calls: Results to write.
+
+    Raises:
+        InputFileError: The file cannot be written.
+    """
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         with open(path, "w", encoding="utf-8") as file:

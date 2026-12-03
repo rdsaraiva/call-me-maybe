@@ -21,7 +21,14 @@ DEFAULT_OUTPUT = Path("data/output/function_calls.json")
 
 
 def parse_args(argv: list[str] | None = None) -> Args:
-    """Read --functions_definition, --input and --output."""
+    """Read --functions_definition, --input and --output.
+
+    Args:
+        argv: Arguments (None = sys.argv).
+
+    Returns:
+        The parsed paths.
+    """
     parser = argparse.ArgumentParser(
         prog="python -m src",
         description="Translate natural-language prompts into function calls.",
@@ -40,7 +47,11 @@ def parse_args(argv: list[str] | None = None) -> Args:
 
 
 def run(args: Args) -> None:
-    """Load inputs, process every prompt, write the output."""
+    """Load the inputs, process every prompt, write the output.
+
+    Args:
+        args: Paths from the command line.
+    """
     functions = load_functions(args.functions_definition)
     prompts = load_prompts(args.input)
     qwen = LLM.load()
@@ -54,7 +65,11 @@ def run(args: Args) -> None:
 
 
 def main() -> int:
-    """Run the program; errors become messages. Returns exit code."""
+    """Run the program. Errors become messages.
+
+    Returns:
+        The exit code (0 = success).
+    """
     try:
         run(parse_args())
     except InputFileError as e:

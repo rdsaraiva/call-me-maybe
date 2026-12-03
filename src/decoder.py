@@ -30,7 +30,14 @@ class Decoder(BaseModel):
 
     @classmethod
     def build(cls, llm: LLM) -> "Decoder":
-        """Precompute the masks once."""
+        """Calculate the token masks one time.
+
+        Args:
+            llm: The loaded model.
+
+        Returns:
+            The decoder.
+        """
         quote_mask = llm.vocab.mask_where(lambda b: b.startswith(b'"'))
         end_mask = llm.vocab.mask_where(
             lambda b: b.startswith((b",", b"}"))
@@ -50,18 +57,39 @@ class Decoder(BaseModel):
         )
 
     def pick(self, ids: list[int], allowed: NDArray[np.bool_]) -> int:
-        """One model call: best allowed token (greedy)."""
+        """Pick the best allowed token (greedy, one model call).
+
+        Args:
+            ids: Token ids written so far.
+            allowed: True for each allowed token.
+
+        Returns:
+            The id of the allowed token with the highest logit.
+        """
         scores = self.llm.next_logits(ids)
         masked = np.where(allowed, scores, -np.inf)
         return int(np.argmax(masked))
 
     def force(self, ids: list[int], text: str) -> None:
-        """Append text to ids without calling the model."""
+        """Append text to ids. Do not call the model.
+
+        Args:
+            ids: Token ids, changed in place.
+            text: Text to append.
+        """
         converted = self.llm.encode(text)
         ids.extend(converted)
 
     def choose_literal(self, ids: list[int], options: list[str]) -> str:
-        """Let the model pick one of the options."""
+        """Let the model pick one of the options (no closing quote).
+
+        Args:
+            ids: Token ids, changed in place.
+            options: Possible values.
+
+        Returns:
+            The chosen option.
+        """
         targets = [op.encode() + b'"' for op in options]
         t = b""
         while True:
@@ -88,7 +116,15 @@ class Decoder(BaseModel):
                 t += tb
 
     def gen_number(self, ids: list[int], integer: bool) -> float | int:
-        """Generate a number (float unless integer=True)."""
+        """Generate a number (no closing token).
+
+        Args:
+            ids: Token ids, changed in place.
+            integer: True for an int, False for a float.
+
+        Returns:
+            The number, or 0 if it is not valid.
+        """
         t = b""
         if integer:
             complete, prefix = rb" ?-?\d+", rb" ?-?\d*"
@@ -118,7 +154,15 @@ class Decoder(BaseModel):
             return float(t)
 
     def gen_string(self, ids: list[int], max_tokens: int = 64) -> str:
-        """Generate the content of a JSON string."""
+        """Generate the content of a JSON string (no quotes).
+
+        Args:
+            ids: Token ids, changed in place.
+            max_tokens: Maximum number of tokens.
+
+        Returns:
+            The text of the string.
+        """
         t = b""
         mask = self.string_mask | self.quote_mask
         for _ in range(max_tokens):
@@ -139,7 +183,15 @@ class Decoder(BaseModel):
             return text
 
     def gen_value(self, ids: list[int], spec: ParamSpec) -> Value:
-        """Write one complete JSON value according to its type."""
+        """Write one complete JSON value according to its type.
+
+        Args:
+            ids: Token ids, changed in place.
+            spec: Type of the parameter.
+
+        Returns:
+            The value as a Python object.
+        """
         if spec.enum:
             self.force(ids, ' "')
             choice = self.choose_literal(ids, spec.enum)

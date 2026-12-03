@@ -16,7 +16,14 @@ INSTRUCTIONS = (
 
 
 def describe(fn: FunctionDef) -> str:
-    """Format one FunctionDef as a single line."""
+    """Format one function as a single line.
+
+    Args:
+        fn: The function definition.
+
+    Returns:
+        A line like "- name(a: number): description".
+    """
     params = ", ".join(
         f"{name}: {spec.type}" for name, spec in fn.parameters.items()
     )
@@ -24,7 +31,15 @@ def describe(fn: FunctionDef) -> str:
 
 
 def build_prompt(functions: list[FunctionDef], request: str) -> str:
-    """Text given to the model: functions + request."""
+    """Build the prompt for the model (Qwen3 chat format).
+
+    Args:
+        functions: Available functions.
+        request: Text from the user.
+
+    Returns:
+        The full prompt text.
+    """
     formatted_functions = "\n".join(describe(fn) for fn in functions)
     return (
         f"<|im_start|>system\n"
@@ -46,7 +61,14 @@ class FunctionCaller(BaseModel):
     functions: list[FunctionDef]
 
     def call(self, item: PromptItem) -> FunctionCall:
-        """Process one request into one FunctionCall."""
+        """Convert one request into one function call.
+
+        Args:
+            item: The request.
+
+        Returns:
+            The function call.
+        """
         prompt = build_prompt(self.functions, item.prompt)
         d = self.decoder
         ids = d.llm.encode(prompt)
